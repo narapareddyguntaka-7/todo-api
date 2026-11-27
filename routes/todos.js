@@ -1,68 +1,84 @@
-const express = require("express");
+const express = require('express');
+const mongoose = require('mongoose');
+const Todo = require('../models/Todo');
+
 const router = express.Router();
 
-let todos = [
-  { id: 1, task: "Learn Node.js", done: true, priority: "high" },
-  { id: 2, task: "Learn Express", done: false, priority: "medium" },
-];
-let nextId = 3;
+// Helper: is this a real MongoDB id?
+const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 
-const validPriorities = ["low", "medium", "high"];
-
-// READ: show all items
-router.get("/", (req, res) => {
-  res.json(todos);
+// 📖 GET all todos
+router.get('/', async (req, res) => {
+  try {
+    const todos = await Todo.find().sort({ createdAt: -1 }); // newest first
+    res.json(todos);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-// CREATE: add a new item
-router.post("/", (req, res) => {
-  const { task, priority } = req.body || {};
+// 📖 GET one todo
+router.get('/:id', async (req, res) => {
+  const { id } = req.params;
+  if (!isValidId(id)) return res.status(400).json({ error: 'Invalid id' });
 
-  if (!task || typeof task !== "string" || task.trim() === "") {
-    return res.status(400).json({ message: "Task is required" });
+  try {
+    const todo = await Todo.findById(id);
+    if (!todo) return res.status(404).json({ error: 'Todo not found' });
+    res.json(todo);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
-  if (priority !== undefined && !validPriorities.includes(priority)) {
-    return res
-      .status(400)
-      .json({ message: "Priority must be low, medium or high" });
-  }
-
-  const newTodo = {
-    id: nextId++,
-    task: task.trim(),
-    done: false,
-    priority: priority || "medium",
-  };
-  todos.push(newTodo);
-  res.status(201).json(newTodo);
 });
 
-// UPDATE: change an item
-router.put("/:id", (req, res) => {
-  const id = Number(req.params.id);
-  const todo = todos.find((t) => t.id === id);
-  if (!todo) return res.status(404).json({ message: "Todo not found" });
-
-  const { task, done, priority } = req.body || {};
-  if (priority !== undefined && !validPriorities.includes(priority)) {
-    return res
-      .status(400)
-      .json({ message: "Priority must be low, medium or high" });
+// ✍️ POST: create a todo
+router.post('/', async (req, res) => {
+  try {
+    const { title, priority } = req.body;
+    const todo = await Todo.create({ title, priority });
+    res.status(201).json(todo);
+  } catch (err) {
+    if (err.name === 'ValidationError') {
+      return res.status(400).json({ error: err.message });
+    }
+    res.status(500).json({ error: err.message });
   }
-
-  if (task !== undefined) todo.task = task;
-  if (done !== undefined) todo.done = done;
-  if (priority !== undefined) todo.priority = priority;
-  res.json(todo);
 });
 
-// DELETE: remove an item
-router.delete("/:id", (req, res) => {
-  const id = Number(req.params.id);
-  const index = todos.findIndex((t) => t.id === id);
-  if (index === -1) return res.status(404).json({ message: "Todo not found" });
-  todos.splice(index, 1);
-  res.json({ message: "Deleted" });
+// ✏️ PUT: update a todo
+router.put('/:id', async (req, res) => {
+  const { id } = req.params;
+  if (!isValidId(id)) return res.status(400).json({ error: 'Invalid id' });
+
+  try {
+    const { title, done, priority } = req.body;
+    const todo = await Todo.findByIdAndUpdate(
+      id,
+      { title, done, priority },
+      { new: true, runValidators: true } // return the UPDATED todo + check rules
+    );
+    if (!todo) return res.status(404).json({ error: 'Todo not found' });
+    res.json(todo);
+  } catch (err) {
+    if (err.name === 'ValidationError') {
+      return res.status(400).json({ error: err.message });
+    }
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 🗑️ DELETE a todo
+router.delete('/:id', async (req, res) => {
+  const { id } = req.params;
+  if (!isValidId(id)) return res.status(400).json({ error: 'Invalid id' });
+
+  try {
+    const todo = await Todo.findByIdAndDelete(id);
+    if (!todo) return res.status(404).json({ error: 'Todo not found' });
+    res.json({ message: 'Todo deleted', todo });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 module.exports = router;

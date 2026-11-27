@@ -1,25 +1,20 @@
 // Todo API by Narapa: create, read, update and delete tasks
-const express = require("express");
-const todoRoutes = require("./routes/todos");
+require('dotenv').config();              // 1️⃣ very first line
+const express = require('express');
+const mongoose = require('mongoose');
+const todoRoutes = require('./routes/todos');
 
 const app = express();
-
 app.use(express.json());
+// ...your logger middleware stays here...
 
-// Middleware: the guard who writes down every visitor
-app.use((req, res, next) => {
-  console.log(req.method, req.url);
-  next();
-});
+app.use('/todos', todoRoutes);
 
-// Send every address that starts with /todos to the todo room
-app.use("/todos", todoRoutes);
-
-// Middleware: runs only if no counter matched
-app.use((req, res) => {
-  res.status(404).json({ message: "Route not found" });
-});
-
-app.listen(3000, () => {
-  console.log("Todo shop is open at http://localhost:3000");
-});
+// 2️⃣ Connect FIRST, then open the shop
+mongoose
+  .connect(process.env.MONGO_URI)
+  .then(() => {
+    console.log('✅ Connected to MongoDB');
+    app.listen(3000, () => console.log('Todo shop is open at http://localhost:3000'));
+  })
+  .catch((err) => console.log('❌ DB error:', err.message));
