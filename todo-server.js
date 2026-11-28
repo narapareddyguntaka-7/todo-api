@@ -3,12 +3,16 @@ require('dotenv').config();              // 1️⃣ very first line
 const express = require('express');
 const mongoose = require('mongoose');
 const todoRoutes = require('./routes/todos');
+const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 app.use(express.json());
 // ...your logger middleware stays here...
 
 app.use('/todos', todoRoutes);
+// ===== BOTTOM: error handlers (always after routes!) =====
+app.use(notFound);      // 
+app.use(errorHandler);
 
 // 2️⃣ Connect FIRST, then open the shop
 mongoose
