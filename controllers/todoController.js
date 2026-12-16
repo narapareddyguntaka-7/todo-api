@@ -1,4 +1,4 @@
-const Todo = require('./models/Todo');
+const Todo = require('../models/Todo');
 
 // Little helper: makes an error that remembers its status code
 const makeError = (message, statusCode) => {
