@@ -4,6 +4,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const todoRoutes = require('./routes/todos');
 const authRoutes = require('./routes/auth');
+const { protect } = require('./middleware/auth');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 // 🏗️ build the shop
@@ -14,7 +15,7 @@ app.use(express.json());
 // ...your logger middleware stays here...
 
 // 🛣️ routes
-app.use('/todos', todoRoutes);
+app.use('/todos', protect, todoRoutes);
 app.use('/auth', authRoutes);
 
 // 🧯 error handlers: ALWAYS last, only ONCE

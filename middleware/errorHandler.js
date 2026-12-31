@@ -22,6 +22,17 @@ const errorHandler = (err, req, res, next) => {
   if (err.name === 'ValidationError') {
     statusCode = 400;
   }
+    // Fake or broken wristband
+  if (err.name === 'JsonWebTokenError') {
+    statusCode = 401;
+    message = 'Invalid token, please log in again';
+  }
+
+  // Wristband too old
+  if (err.name === 'TokenExpiredError') {
+    statusCode = 401;
+    message = 'Token expired, please log in again';
+  }
 
   res.status(statusCode).json({ success: false, message });
 };
