@@ -17,6 +17,11 @@ const todoSchema = new mongoose.Schema(
       enum: ['low', 'medium', 'high'],  // only these 3 allowed
       default: 'medium',
     },
+    owner: {
+  type: mongoose.Schema.Types.ObjectId,   // a MongoDB id...
+  ref: 'User',                            // ...that points to a User
+  required: true,
+},
   },
   { timestamps: true }   // adds createdAt & updatedAt automatically 🎁
 );
